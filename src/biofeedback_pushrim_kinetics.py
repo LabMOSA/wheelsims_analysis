@@ -35,6 +35,7 @@ class PushrimKineticsBiofeedback:
             IP address of the NextWheel, or "dummy" to simulate a wheel that
             sends prerecorded data.
         """
+        print("Connecting to NextWheel: " + ip)
         if ip == "dummy":
             self.nw = NextWheelDummy()
         else:

@@ -23,6 +23,10 @@ The script returns values using JSON strings of this form:
 where id is the same as it was received, and value is the function's
 return value.
 
+This script needs to receive at least one command each TIMEOUT seconds,
+otherwise it assumes the Godot app has crashed and it quits. Use command
+"ping" with no arguments to maintain the connection alive.
+
 """
 
 print("--------------------")
@@ -32,7 +36,6 @@ print("Importing Python Modules...")
 
 # ruff: disable[E402]
 # because we want the text to appear in the console without delay
-import os
 import time
 import traceback
 from collections.abc import Callable
@@ -45,19 +48,27 @@ from python_bridge import GODOT_TO_PYTHON_PORT, IP, Receiver, sender
 
 # ruff: enable[E402]
 
-# How many seconds to sleep before polling UDP again once it's empty
-SLEEP_TIME_ON_EMPTY_UDP_BUFFER = 1 / 60  # s
+# Characters to cycle when we receive a command
 SPINNER = cycle("|/-\\")
+
+# UDP Timeout before quitting (in seconds)
+TIMEOUT = 1.0
 
 
 def _test(arg1: int, arg2: int) -> list:
-    """Answer to test command (used in unit tests)."""
+    """Answer to test command (unit test)."""
     time.sleep(1)
     return [arg1, arg2, 1, 2, 3]
 
 
+def _ping() -> None:
+    """Answer to ping command."""
+    return
+
+
 COMMAND_MAPPING: dict[str, Callable] = {
     "test": _test,
+    "ping": _ping,
     "biofeedback_kinematics": biofeedback.biofeedback_kinematics,
     "biofeedback_stop": biofeedback.biofeedback_stop,
     "biofeedback_pushrim_kinetics_connect": bf_pk.connect,
@@ -72,7 +83,7 @@ COMMAND_MAPPING: dict[str, Callable] = {
 
 if __name__ == "__main__":
     # Create the receiver
-    receiver = Receiver(ip=IP, port=GODOT_TO_PYTHON_PORT, timeout=0.0)
+    receiver = Receiver(ip=IP, port=GODOT_TO_PYTHON_PORT, timeout=TIMEOUT)
     # Send "ready" to Godot
     sender.send({"id": "ready", "value": None})
     print("Ready.")
@@ -80,37 +91,30 @@ if __name__ == "__main__":
     stay_in_loop = True
     # Listening Godot requests
     while True:
-        # Execute every command in the UDP buffer
-        while command_dict := receiver.receive():
-            command = command_dict["command"]
-            kwargs = command_dict["kwargs"]
-            command_id = command_dict["id"]
+        # Read the next command
+        command_dict = receiver.receive()
+        if command_dict is None:
+            # Timeout, we need to quit.
+            print("Connection lost.")
+            break
+        print(next(SPINNER), end="\r", flush=True)
+        command = command_dict["command"]
+        kwargs = command_dict["kwargs"]
+        command_id = command_dict["id"]
 
-            if command == "close":
-                # Close now
-                stay_in_loop = False
-                break
-
-            try:
-                return_value = COMMAND_MAPPING[command](
-                    **command_dict["kwargs"]
-                )
-            except Exception:
-                return_value = None
-                print("======================")
-                print(f"Exception in command {command} with kwargs {kwargs}.")
-                traceback.print_exc()
-
-            # Send back the return value
-            sender.send({"id": command_id, "value": return_value})
-            print(next(SPINNER), end="\r", flush=True)
-
-        # Do not execute repeating commands after shutdown request
-        if not stay_in_loop:
+        if command == "close":
+            # Close now
+            print("Closing.")
             break
 
-        # Wait some time before checking if a new request was received
-        time.sleep(SLEEP_TIME_ON_EMPTY_UDP_BUFFER)
+        # Execute the command
+        try:
+            return_value = COMMAND_MAPPING[command](**command_dict["kwargs"])
+        except Exception:
+            return_value = None
+            print("======================")
+            print(f"Exception in command {command} with kwargs {kwargs}.")
+            traceback.print_exc()
 
-    # Quit
-    os._exit(0)
+        # Send back the return value
+        sender.send({"id": command_id, "value": return_value})

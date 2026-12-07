@@ -52,9 +52,6 @@ def run_unit_tests() -> None:  # pragma: no cover
         ]
     )
     subprocess.call(["coverage", "html", "-d", "reports/coverage"])
-    webbrowser.open_new_tab(
-        "file://" + os.path.abspath("reports/coverage/index.html")
-    )
 
 
 if __name__ == "__main__":  # pragma: no cover

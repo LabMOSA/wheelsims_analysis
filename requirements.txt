@@ -4,4 +4,4 @@ matplotlib>=3
 requests>=2
 kineticstoolkit>=0.17
 kineticstoolkit_extensions>=0.17
-git+https://github.com/felixchenier/NextWheel.git#subdirectory=software/python
+nextwheel

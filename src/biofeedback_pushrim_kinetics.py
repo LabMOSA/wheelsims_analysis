@@ -7,11 +7,11 @@ import kineticstoolkit as ktk
 import numpy as np
 from kineticstoolkit_extensions import pushrimkinetics as pk
 from nextwheel import NextWheel
-
+import text_logging
 from nextwheel_dummy import NextWheel as NextWheelDummy
 
 TIME_SPAN = 5  # Number of seconds to show on the rolling plot
-TOTAL_TIME_SPAN = 60  # Number of seconds to remember for data processing
+TOTAL_TIME_SPAN = 10  # Number of seconds to remember for data processing
 N_POINTS = 300  # Number of points in the rolling plot
 
 N_PUSHES = 3  # Number of pushes to calculate on
@@ -24,6 +24,15 @@ class PushrimKineticsBiofeedback:
 
     # The NextWheel instance
     nw: NextWheel | NextWheelDummy = NextWheelDummy()
+    baseline = ktk.TimeSeries(
+        time=np.arange(360),
+        data={
+            "Forces": np.zeros((360, 4)) * np.nan,
+            "Moments": np.zeros((360, 4)) * np.nan,
+            "Angle": np.deg2rad(np.arange(360)),
+            "HighestMz": np.ones((360,)) * np.inf
+        }
+    )
 
     # Functions
     def connect(self, ip: str) -> None:
@@ -36,15 +45,12 @@ class PushrimKineticsBiofeedback:
             IP address of the NextWheel, or "dummy" to simulate a wheel that
             sends prerecorded data.
         """
-        print("Connecting to NextWheel: " + ip)
+        text_logging.log("Connecting to NextWheel: " + ip)
         if ip == "dummy":
             self.nw = NextWheelDummy()
         else:
             self.nw = NextWheel(ip)
-            self.nw.start_streaming(
-                max_analog_samples = 10000,
-                max_encoder_samples = 10000,
-            )
+            self.nw.start_streaming()
 
     def process(self) -> dict:
         """Process data and send back to Godot, called regularly."""
@@ -117,8 +123,22 @@ def calculate_pushrim_kinetics_biofeedback(
     ts = data["Analog"].merge(data["Encoder"])
 
     # Process kinetics
-    ts = pk.remove_offsets(ts)
+
+    # Update baseline
+    indexes = np.argsort(np.abs(ts.data["Moments"][:,2]))
+    for i in indexes[0:int(len(indexes)/4)]:  # Take the lowest Mz quarter.
+        angle_deg = int(np.rad2deg(ts.data["Angle"][i])) % 360
+        if np.abs(ts.data["Moments"][i, 2]) < np.abs(pkb.baseline.data["HighestMz"][angle_deg]):
+#            text_logging.log(f"Updated baseline at {angle_deg} degrees.")
+            # This is a better data. take it instead.
+            pkb.baseline.data["HighestMz"][angle_deg] = ts.data["Moments"][i, 2]
+            pkb.baseline.data["Forces"][angle_deg] = ts.data["Forces"][i]
+            pkb.baseline.data["Moments"][angle_deg] = ts.data["Moments"][i]
+
+    ts = pk.remove_offsets(ts, pkb.baseline.fill_missing_samples(0))
+
     ts.data["Ftot"] = np.sqrt(np.sum(ts.data["Forces"] ** 2, axis=1))
+
     try:
         ts = ktk.cycles.detect_cycles(
             ts,
@@ -144,7 +164,7 @@ def calculate_pushrim_kinetics_biofeedback(
         out["Fpeak"] = 0.0
     else:
         out["Fpeak"] = np.mean(Fpeak)
-        
+
     # Show only what is needed
     ts = ts.get_ts_after_time(data["Analog"].time[-1] - TIME_SPAN)
 

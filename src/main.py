@@ -45,6 +45,7 @@ from itertools import cycle
 import biofeedback
 import biofeedback_pushrim_kinetics as bf_pk
 import data_logging
+import text_logging
 from python_bridge import GODOT_TO_PYTHON_PORT, IP, Receiver, sender
 
 # ruff: enable[E402]
@@ -70,6 +71,7 @@ def _ping() -> None:
 COMMAND_MAPPING: dict[str, Callable] = {
     "test": _test,
     "ping": _ping,
+    "get_log": text_logging.get_log,
     "biofeedback_kinematics": biofeedback.biofeedback_kinematics,
     "biofeedback_stop": biofeedback.biofeedback_stop,
     "biofeedback_pushrim_kinetics_connect": bf_pk.connect,
@@ -87,7 +89,7 @@ if __name__ == "__main__":
     receiver = Receiver(ip=IP, port=GODOT_TO_PYTHON_PORT, timeout=TIMEOUT)
     # Send "ready" to Godot
     sender.send({"id": "ready", "value": None})
-    print("Ready.")
+    text_logging.log("Ready.")
 
     stay_in_loop = True
     # Listening Godot requests
@@ -96,7 +98,7 @@ if __name__ == "__main__":
         command_dict = receiver.receive()
         if command_dict is None:
             # Timeout, we need to quit.
-            print("Connection lost.")
+            text_logging.log("Connection lost.")
             break
         print(next(SPINNER), end="\r", flush=True)
         command = command_dict["command"]
@@ -105,7 +107,7 @@ if __name__ == "__main__":
 
         if command == "close":
             # Close now
-            print("Closing.")
+            text_logging.log("Closing.")
             break
 
         # Execute the command
@@ -113,12 +115,11 @@ if __name__ == "__main__":
             return_value = COMMAND_MAPPING[command](**command_dict["kwargs"])
         except Exception:
             return_value = None
-            print("======================")
-            print(f"Exception in command {command} with kwargs {kwargs}.")
+            text_logging.log("======================")
+            text_logging.log(f"Exception in command {command} with kwargs {kwargs}.")
             traceback.print_exc()
 
         # Send back the return value
         sender.send({"id": command_id, "value": return_value})
 
     os._exit(0)
-	

@@ -20,6 +20,7 @@ import numpy as np
 
 import propulsion_patterns
 from optitrack import Optitrack
+import text_logging
 
 # %% Public variables
 # Current analysis window (n s).
@@ -267,7 +268,7 @@ def biofeedback_stop() -> None:
             )
 
     except Exception as e:
-        print(f"Display full kinematics and push pattern : {e}")
+        text_logging.log(f"Display full kinematics and push pattern : {e}")
 
     _init_variables()
 
@@ -276,9 +277,9 @@ def biofeedback_stop() -> None:
             ot.stop()
             ot.clear()
         except Exception as e:
-            print(f"close and clear optitrack streaming : {e}")
+            text_logging.log(f"close and clear optitrack streaming : {e}")
 
-    print("Biofeedback closed")
+    text_logging.log("Biofeedback closed")
 
     plt.show()
 
@@ -325,14 +326,14 @@ def biofeedback_kinematics(
     if _runtime_state["run_mode"] == "stop":
         ot.start()
         time.sleep(1)
-        print("Biofeedback started")
+        text_logging.log("Biofeedback started")
         _runtime_state["run_mode"] = "start"
 
     elif _runtime_state["run_mode"] == "start":
         try:
             _runtime_state["data"] = ot.fetch()
         except Exception as e:
-            print(e)
+            text_logging.log(e)
 
         if not _runtime_state["data"]:
             return {}
@@ -472,7 +473,7 @@ def _update_data_cycles(
                     cycles[side].append(last_cycle)
 
     except Exception as e:
-        print(f"_update_data_cycles : {e}")
+        text_logging.log(f"_update_data_cycles : {e}")
 
     return cycles
 
@@ -513,7 +514,7 @@ def _update_ts_full(
                 ts_full[side] = current_ts
 
     except Exception as e:
-        print(f"_update_ts_full : {e}")
+        text_logging.log(f"_update_ts_full : {e}")
 
     return ts_full
 
@@ -776,5 +777,5 @@ if __name__ == "__main__":
         while True:
             biofeedback_kinematics(**arg)
     except KeyboardInterrupt:
-        print("Biofeedback closed")
+        text_logging.log("Biofeedback closed")
         biofeedback_stop()

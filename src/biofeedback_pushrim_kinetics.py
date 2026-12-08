@@ -11,6 +11,7 @@ from nextwheel import NextWheel
 from nextwheel_dummy import NextWheel as NextWheelDummy
 
 TIME_SPAN = 5  # Number of seconds to show on the rolling plot
+TOTAL_TIME_SPAN = 60  # Number of seconds to remember for data processing
 N_POINTS = 300  # Number of points in the rolling plot
 
 N_PUSHES = 3  # Number of pushes to calculate on
@@ -40,7 +41,10 @@ class PushrimKineticsBiofeedback:
             self.nw = NextWheelDummy()
         else:
             self.nw = NextWheel(ip)
-            self.nw.start_streaming()
+            self.nw.start_streaming(
+                max_analog_samples = 10000,
+                max_encoder_samples = 10000,
+            )
 
     def process(self) -> dict:
         """Process data and send back to Godot, called regularly."""
@@ -51,7 +55,7 @@ class PushrimKineticsBiofeedback:
 # %% Public interface for main.py
 
 # Create the instance
-pkb = PushrimKineticsBiofeedback(nw=NextWheel())
+pkb = PushrimKineticsBiofeedback()
 
 
 def connect(ip: str) -> None:
@@ -100,9 +104,9 @@ def calculate_pushrim_kinetics_biofeedback(
         return out
 
     # Keep the last seconds
-    if data["Analog"].time[-1] - TIME_SPAN > data["Analog"].time[0]:
+    if data["Analog"].time[-1] - TOTAL_TIME_SPAN > data["Analog"].time[0]:
         data["Analog"] = data["Analog"].get_ts_after_time(
-            data["Analog"].time[-1] - TIME_SPAN
+            data["Analog"].time[-1] - TOTAL_TIME_SPAN
         )
 
     # Resample
@@ -140,6 +144,9 @@ def calculate_pushrim_kinetics_biofeedback(
         out["Fpeak"] = 0.0
     else:
         out["Fpeak"] = np.mean(Fpeak)
+        
+    # Show only what is needed
+    ts = ts.get_ts_after_time(data["Analog"].time[-1] - TIME_SPAN)
 
     final_frequency = float(N_POINTS) / (ts.time[-1] - ts.time[0])
     ts.resample(final_frequency, in_place=True)

@@ -37,6 +37,7 @@ print("Importing Python Modules...")
 # ruff: disable[E402]
 # because we want the text to appear in the console without delay
 import time
+import os
 import traceback
 from collections.abc import Callable
 from itertools import cycle
@@ -118,3 +119,6 @@ if __name__ == "__main__":
 
         # Send back the return value
         sender.send({"id": command_id, "value": return_value})
+
+    os._exit(0)
+	

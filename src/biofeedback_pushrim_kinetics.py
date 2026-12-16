@@ -7,6 +7,7 @@ import kineticstoolkit as ktk
 import numpy as np
 from kineticstoolkit_extensions import pushrimkinetics as pk
 from nextwheel import NextWheel
+
 import text_logging
 from nextwheel_dummy import NextWheel as NextWheelDummy
 
@@ -30,8 +31,8 @@ class PushrimKineticsBiofeedback:
             "Forces": np.zeros((360, 4)) * np.nan,
             "Moments": np.zeros((360, 4)) * np.nan,
             "Angle": np.deg2rad(np.arange(360)),
-            "HighestMz": np.ones((360,)) * np.inf
-        }
+            "HighestMz": np.ones((360,)) * np.inf,
+        },
     )
 
     # Functions
@@ -125,13 +126,16 @@ def calculate_pushrim_kinetics_biofeedback(
     # Process kinetics
 
     # Update baseline
-    indexes = np.argsort(np.abs(ts.data["Moments"][:,2]))
-    for i in indexes[0:int(len(indexes)/4)]:  # Take the lowest Mz quarter.
+    indexes = np.argsort(np.abs(ts.data["Moments"][:, 2]))
+    for i in indexes[0 : int(len(indexes) / 4)]:  # Take the lowest Mz quarter.
         angle_deg = int(np.rad2deg(ts.data["Angle"][i])) % 360
-        if np.abs(ts.data["Moments"][i, 2]) < np.abs(pkb.baseline.data["HighestMz"][angle_deg]):
-#            text_logging.log(f"Updated baseline at {angle_deg} degrees.")
+        if np.abs(ts.data["Moments"][i, 2]) < np.abs(
+            pkb.baseline.data["HighestMz"][angle_deg]
+        ):
             # This is a better data. take it instead.
-            pkb.baseline.data["HighestMz"][angle_deg] = ts.data["Moments"][i, 2]
+            pkb.baseline.data["HighestMz"][angle_deg] = ts.data["Moments"][
+                i, 2
+            ]
             pkb.baseline.data["Forces"][angle_deg] = ts.data["Forces"][i]
             pkb.baseline.data["Moments"][angle_deg] = ts.data["Moments"][i]
 

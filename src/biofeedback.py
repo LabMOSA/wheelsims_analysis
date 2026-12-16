@@ -19,8 +19,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import propulsion_patterns
-from optitrack import Optitrack
 import text_logging
+from optitrack import Optitrack
 
 # %% Public variables
 # Current analysis window (n s).
@@ -333,7 +333,7 @@ def biofeedback_kinematics(
         try:
             _runtime_state["data"] = ot.fetch()
         except Exception as e:
-            text_logging.log(e)
+            text_logging.log(str(e))
 
         if not _runtime_state["data"]:
             return {}

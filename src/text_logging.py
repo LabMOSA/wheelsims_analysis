@@ -7,6 +7,8 @@ MAX_LENGTH = 1000  # characters
 
 @dataclass
 class State:
+    """Module state, to save the log buffer."""
+
     the_log: str = ""
 
 

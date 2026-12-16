@@ -14,8 +14,9 @@ import kineticstoolkit as ktk
 import numpy as np
 from nextwheel import NextWheel
 
-from optitrack import Optitrack
 import text_logging
+from optitrack import Optitrack
+
 # %% Session dictionaries
 
 wheels = {
@@ -63,7 +64,9 @@ class FileLogger:
                 self.file.write(",".join(map(str, row)) + "\n")
 
         else:
-            raise ValueError("File " + self.file.name('\\')[-1] + " is closed.")
+            raise ValueError(
+                "File " + self.file.name("\\")[-1] + " is closed."
+            )
 
     def close_log(self) -> None:
         """Close an opened file."""
@@ -131,7 +134,7 @@ def _make_folder(
     folder = os.path.join(directory, participant, session, trial)
     if not os.path.exists(folder):
         os.makedirs(folder)
-        text_logging.log("Created folder ", folder)
+        text_logging.log("Created folder " + folder)
     return folder
 
 
@@ -553,7 +556,9 @@ def create_trial(
     if instrumented_wheels:
         for key, wheel in wheels["wheels"].items():
             wheel.start_streaming()
-            text_logging.log("Streaming started for wheel: ", key, " of IP ", wheel.ip)
+            text_logging.log(
+                f"Streaming started for wheel: {key} of IP {wheel.ip}"
+            )
 
     if motion_capture:
         ot.start()
@@ -736,8 +741,7 @@ def end_trial(
     session_writers.clear()
 
     text_logging.log(
-        "Logging is done for current trial: ",
-        session_details.trial_folder,
+        "Logging is done for current trial: " + session_details.trial_folder,
     )
 
 

@@ -36,8 +36,8 @@ print("Importing Python Modules...")
 
 # ruff: disable[E402]
 # because we want the text to appear in the console without delay
-import time
 import os
+import time
 import traceback
 from collections.abc import Callable
 from itertools import cycle
@@ -116,7 +116,9 @@ if __name__ == "__main__":
         except Exception:
             return_value = None
             text_logging.log("======================")
-            text_logging.log(f"Exception in command {command} with kwargs {kwargs}.")
+            text_logging.log(
+                f"Exception in command {command} with kwargs {kwargs}."
+            )
             traceback.print_exc()
 
         # Send back the return value

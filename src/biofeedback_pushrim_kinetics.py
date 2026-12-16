@@ -25,13 +25,15 @@ class PushrimKineticsBiofeedback:
 
     # The NextWheel instance
     nw: NextWheel | NextWheelDummy = NextWheelDummy()
+
+    # The baseline TimeSeries, to be constructed progressively
     baseline = ktk.TimeSeries(
         time=np.arange(360),
         data={
             "Forces": np.zeros((360, 4)) * np.nan,
             "Moments": np.zeros((360, 4)) * np.nan,
             "Angle": np.deg2rad(np.arange(360)),
-            "HighestMz": np.ones((360,)) * np.inf,
+            "HighestMz": np.ones((360,)) * 99999,
         },
     )
 
@@ -106,18 +108,22 @@ def calculate_pushrim_kinetics_biofeedback(
         "FtotCurve": [0 for _ in range(N_POINTS)],
     }
 
+    print("is there data")
     # Return if no data
     if len(data["Analog"].time) == 0:
         return out
 
     # Keep the last seconds
+    print("get last seconds")
     if data["Analog"].time[-1] - TOTAL_TIME_SPAN > data["Analog"].time[0]:
         data["Analog"] = data["Analog"].get_ts_after_time(
             data["Analog"].time[-1] - TOTAL_TIME_SPAN
         )
 
     # Resample
+    print("resample 1")
     data["Analog"].resample(RESAMPLE_FREQUENCY, in_place=True)
+    print("resample 2")
     data["Encoder"].resample(
         data["Analog"].time, extrapolate=True, in_place=True
     )

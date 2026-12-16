@@ -1,9 +1,9 @@
 """Test for biofeedback_pushrim_kinetics module."""
 
-import matplotlib.pyplot as plt
 import pytest
 import os
 import sys
+import time
 
 
 root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

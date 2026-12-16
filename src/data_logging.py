@@ -14,7 +14,8 @@ import kineticstoolkit as ktk
 import numpy as np
 from nextwheel import NextWheel
 
-import optitrack as ot
+import text_logging
+from optitrack import Optitrack
 
 # %% Session dictionaries
 
@@ -29,6 +30,8 @@ wheels = {
     },
 }
 
+# %% Create an instance of Optitrack
+ot = Optitrack()
 
 # %% Classes to hold data and arguments
 
@@ -61,7 +64,9 @@ class FileLogger:
                 self.file.write(",".join(map(str, row)) + "\n")
 
         else:
-            raise ValueError(f"File {self.file.name('\\')[-1]} is closed.")
+            raise ValueError(
+                "File " + self.file.name("\\")[-1] + " is closed."
+            )
 
     def close_log(self) -> None:
         """Close an opened file."""
@@ -129,7 +134,7 @@ def _make_folder(
     folder = os.path.join(directory, participant, session, trial)
     if not os.path.exists(folder):
         os.makedirs(folder)
-        print("Created folder ", folder)
+        text_logging.log("Created folder " + folder)
     return folder
 
 
@@ -382,7 +387,7 @@ def _stop_wheels(
     """
     for key, wheel in wheels["wheels"].items():
         wheel.stop_streaming()
-        print("Successfully stopped stream from wheel: " + wheel.ip)
+        text_logging.log("Successfully stopped stream from wheel: " + wheel.ip)
         nw = wheel.fetch(clear=True)
         for subkey, ts in nw.items():
             _save_ts(
@@ -415,7 +420,7 @@ def _stop_ot(
     """
     motion = ot.fetch(clear_buffer=True, transform_data=False)
     ot.stop()
-    print("Streaming ended for optitrack.")
+    text_logging.log("Streaming ended for optitrack.")
     for ID, ts in motion.items():
         if len(ID) == 3:
             _save_ts(
@@ -480,11 +485,11 @@ def start_log(
         for key, wheel in wheels["wheels"].items():
             try:
                 wheel.ip = wheels["ip_addresses"][key]
-                print(
+                text_logging.log(
                     "Successfully established connection to wheel: " + wheel.ip
                 )
             except TimeoutError:
-                print(
+                text_logging.log(
                     "Connection could not be established to wheel: " + wheel.ip
                 )
 
@@ -551,11 +556,13 @@ def create_trial(
     if instrumented_wheels:
         for key, wheel in wheels["wheels"].items():
             wheel.start_streaming()
-            print("Streaming started for wheel: ", key, " of IP ", wheel.ip)
+            text_logging.log(
+                f"Streaming started for wheel: {key} of IP {wheel.ip}"
+            )
 
     if motion_capture:
         ot.start()
-        print("Streaming started for Optitrack.")
+        text_logging.log("Streaming started for Optitrack.")
 
     session_details.trial = _get_number(session_details.session_folder) + 1
 
@@ -580,7 +587,7 @@ def create_trial(
             "player_trajectory",
             session_writers,
         )
-        print("Created the file " + filename)
+        text_logging.log("Created the file " + filename)
 
 
 def save_data(
@@ -733,9 +740,8 @@ def end_trial(
 
     session_writers.clear()
 
-    print(
-        "Logging is done for current trial: ",
-        session_details.trial_folder,
+    text_logging.log(
+        "Logging is done for current trial: " + session_details.trial_folder,
     )
 
 
